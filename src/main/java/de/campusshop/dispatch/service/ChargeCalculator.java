@@ -16,6 +16,10 @@ public class ChargeCalculator {
 
     public BigDecimal charge(Tariff tariff, BigDecimal weightKg) {
         // TODO: implement
-        throw new UnsupportedOperationException("TODO: implement ChargeCalculator.charge");
+        BigDecimal charge =
+                (tariff.baseFee().add(tariff.pricePerKg()).multiply(weightKg))
+                        .multiply(tariff.fuelSurchargeRate().add(BigDecimal.ONE));
+        return charge.setScale(2);
+        //throw new UnsupportedOperationException("TODO: implement ChargeCalculator.charge");
     }
 }
