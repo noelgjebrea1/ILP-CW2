@@ -21,8 +21,13 @@ public class ManifestMapper {
 
     /** External tariff JSON to the internal {@link Tariff}. */
     public Tariff toTariff(TariffResponse response) {
-        // TODO: implement
-        throw new UnsupportedOperationException("TODO: implement ManifestMapper.toTariff");
+        return new Tariff(
+                response.tariffCode(),
+                response.serviceName(),
+                response.baseFee(),
+                response.pricePerKg(),
+                response.fuelSurchargeRate()
+        );
     }
 
     /** One priced parcel. For an UNRATED parcel all tariff fields and the charge are null. */
