@@ -1,13 +1,18 @@
 package de.campusshop.dispatch.client;
 
+import de.campusshop.dispatch.dto.TariffResponse;
 import de.campusshop.dispatch.mapper.ManifestMapper;
 import de.campusshop.dispatch.model.Tariff;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Component;
+import org.springframework.web.client.ResourceAccessException;
 import org.springframework.web.client.RestClient;
+import org.springframework.web.client.RestClientException;
+import org.springframework.web.client.RestClientResponseException;
 
+import javax.swing.text.html.Option;
 import java.util.Optional;
 
 /**
@@ -38,7 +43,28 @@ public class RestTariffClient implements TariffClient {
      */
     @Override
     public Optional<Tariff> findTariff(String tariffCode) {
-        // TODO: implement
-        throw new UnsupportedOperationException("TODO: implement RestTariffClient.findTariff");
+        try {
+            TariffResponse response = restClient.get()
+                    .uri("/tariffs/{tariffCode}", tariffCode)
+                    .retrieve()
+                    .body(TariffResponse.class);
+            if (response == null) {
+                log.warn("NULL TariffResponse");
+                return Optional.empty();
+            }
+            return Optional.of(mapper.toTariff(response));
+        } catch (RestClientResponseException e) {
+            log.info("404 or 5xx for code {}", tariffCode);
+            return Optional.empty();
+        } catch (ResourceAccessException e) {
+            log.warn("No tariff for code {}", tariffCode, e);
+            return Optional.empty();
+        } catch (RestClientException e) {
+            log.warn("unexpected failure for code {}", tariffCode, e);
+            return Optional.empty();
+        } catch (Exception e) {
+            log.error("Unknown error for code {}", tariffCode, e);
+            return Optional.empty();
+        }
     }
 }
