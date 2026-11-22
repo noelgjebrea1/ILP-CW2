@@ -49,18 +49,18 @@ public class RestTariffClient implements TariffClient {
                     .retrieve()
                     .body(TariffResponse.class);
             if (response == null) {
-                log.warn("NULL TariffResponse");
+                log.warn("Null tariff response for code {}", tariffCode);
                 return Optional.empty();
             }
             return Optional.of(mapper.toTariff(response));
         } catch (RestClientResponseException e) {
-            log.info("404 or 5xx for code {}", tariffCode);
+            log.info("Tariff service returned HTTP {} for code {}", e.getStatusCode(), tariffCode);
             return Optional.empty();
         } catch (ResourceAccessException e) {
-            log.warn("No tariff for code {}", tariffCode, e);
+            log.warn("Tariff service unreachable/timed out for code {}", tariffCode, e);
             return Optional.empty();
         } catch (RestClientException e) {
-            log.warn("unexpected failure for code {}", tariffCode, e);
+            log.warn("Unexpected failure for code {}", tariffCode, e);
             return Optional.empty();
         } catch (Exception e) {
             log.error("Unknown error for code {}", tariffCode, e);
