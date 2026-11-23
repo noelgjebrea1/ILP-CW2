@@ -11,6 +11,7 @@ import de.campusshop.dispatch.model.Tariff;
 import org.springframework.stereotype.Component;
 
 import java.util.List;
+import java.util.StringJoiner;
 
 /**
  * Converts between the external tariff JSON, the internal model and the response DTOs.
@@ -61,13 +62,33 @@ public class ManifestMapper {
 
     /** The full registration response: the stored item plus every priced parcel. */
     public ShipmentRecord toRecord(ShipmentItem item, List<RatedParcel> parcels) {
-        // TODO: implement
-        throw new UnsupportedOperationException("TODO: implement ManifestMapper.toRecord");
+        List<ParcelCharge> parcelCharges = parcels.stream().map(this::toParcelCharge).toList();
+        return new ShipmentRecord(
+                item.shipmentRef(),
+                item.manifestNo(),
+                item.carrierId(),
+                item.dispatchDate(),
+                item.registeredAt(),
+                item.state(),
+                item.parcelCount(),
+                item.totalCharge(),
+                item.manifestKey(),
+                parcelCharges
+        );
     }
 
     /** The stored item as returned by the read endpoints (no parcels). */
     public ShipmentSummary toSummary(ShipmentItem item) {
-        // TODO: implement
-        throw new UnsupportedOperationException("TODO: implement ManifestMapper.toSummary");
+        return new ShipmentSummary(
+                item.shipmentRef(),
+                item.manifestNo(),
+                item.carrierId(),
+                item.dispatchDate(),
+                item.registeredAt(),
+                item.state(),
+                item.parcelCount(),
+                item.totalCharge(),
+                item.manifestKey()
+        );
     }
 }
