@@ -5,6 +5,9 @@ import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Repository;
 import software.amazon.awssdk.core.sync.RequestBody;
 import software.amazon.awssdk.services.s3.S3Client;
+import software.amazon.awssdk.services.s3.model.DeleteObjectRequest;
+import software.amazon.awssdk.services.s3.model.GetObjectRequest;
+import software.amazon.awssdk.services.s3.model.NoSuchKeyException;
 import software.amazon.awssdk.services.s3.model.PutObjectRequest;
 
 import java.util.Optional;
@@ -41,14 +44,24 @@ public class S3ManifestArchive implements ManifestArchive {
     /** GetObject: the stored bytes, or empty when the key does not exist. */
     @Override
     public Optional<byte[]> fetch(String manifestKey) {
-        // TODO: implement
-        throw new UnsupportedOperationException("TODO: implement S3ManifestArchive.fetch");
+        try {
+            GetObjectRequest request = GetObjectRequest.builder()
+                    .bucket(bucket)
+                    .key(manifestKey)
+                    .build();
+            return Optional.of(s3.getObjectAsBytes(request).asByteArray());
+        } catch (NoSuchKeyException e) {
+            return Optional.empty();
+        }
     }
 
     /** DeleteObject. */
     @Override
     public void remove(String manifestKey) {
-        // TODO: implement
-        throw new UnsupportedOperationException("TODO: implement S3ManifestArchive.remove");
+        DeleteObjectRequest request = DeleteObjectRequest.builder()
+                .bucket(bucket)
+                .key(manifestKey)
+                .build();
+        s3.deleteObject(request);
     }
 }
