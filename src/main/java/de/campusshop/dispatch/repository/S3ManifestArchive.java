@@ -3,7 +3,9 @@ package de.campusshop.dispatch.repository;
 import de.campusshop.dispatch.config.DispatchProperties;
 import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Repository;
+import software.amazon.awssdk.core.sync.RequestBody;
 import software.amazon.awssdk.services.s3.S3Client;
+import software.amazon.awssdk.services.s3.model.PutObjectRequest;
 
 import java.util.Optional;
 
@@ -28,8 +30,12 @@ public class S3ManifestArchive implements ManifestArchive {
     /** PutObject: the exact bytes, content type application/json. */
     @Override
     public void archive(String manifestKey, byte[] manifest) {
-        // TODO: implement
-        throw new UnsupportedOperationException("TODO: implement S3ManifestArchive.archive");
+        PutObjectRequest request = PutObjectRequest.builder()
+                .bucket(bucket)
+                .key(manifestKey)
+                .contentType("application/json")
+                .build();
+        s3.putObject(request, RequestBody.fromBytes(manifest));
     }
 
     /** GetObject: the stored bytes, or empty when the key does not exist. */
