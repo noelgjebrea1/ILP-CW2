@@ -5,6 +5,7 @@ import de.campusshop.dispatch.dto.ShipmentRecord;
 import de.campusshop.dispatch.dto.ShipmentSummary;
 import de.campusshop.dispatch.dto.TariffResponse;
 import de.campusshop.dispatch.model.RatedParcel;
+import de.campusshop.dispatch.model.Rating;
 import de.campusshop.dispatch.model.ShipmentItem;
 import de.campusshop.dispatch.model.Tariff;
 import org.springframework.stereotype.Component;
@@ -32,8 +33,30 @@ public class ManifestMapper {
 
     /** One priced parcel. For an UNRATED parcel all tariff fields and the charge are null. */
     public ParcelCharge toParcelCharge(RatedParcel parcel) {
-        // TODO: implement
-        throw new UnsupportedOperationException("TODO: implement ManifestMapper.toParcelCharge");
+        if (parcel.tariff() == null) {
+            return new ParcelCharge(
+                    parcel.parcelNo(),
+                    parcel.tariffCode(),
+                    null,
+                    parcel.weightKg(),
+                    null,
+                    null,
+                    null,
+                    null,
+                    Rating.UNRATED
+            );
+        }
+        return new ParcelCharge(
+                parcel.parcelNo(),
+                parcel.tariffCode(),
+                parcel.tariff().serviceName(),
+                parcel.weightKg(),
+                parcel.tariff().baseFee(),
+                parcel.tariff().pricePerKg(),
+                parcel.tariff().fuelSurchargeRate(),
+                parcel.charge(),
+                Rating.RATED
+            );
     }
 
     /** The full registration response: the stored item plus every priced parcel. */
