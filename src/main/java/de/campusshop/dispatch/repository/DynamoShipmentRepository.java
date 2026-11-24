@@ -43,7 +43,7 @@ public class DynamoShipmentRepository implements ShipmentRepository {
 
     //helper for put()
     private Map<String, AttributeValue> toAttributes(ShipmentItem item) {
-        Map<String, AttributeValue> map = new HashMap<String, AttributeValue>();
+        Map<String, AttributeValue> map = new HashMap<>();
         map.put("shipmentRef", AttributeValue.builder().s(item.shipmentRef()).build());
         map.put("manifestNo", AttributeValue.builder().s(item.manifestNo()).build());
         map.put("carrierId", AttributeValue.builder().s(item.carrierId()).build());
