@@ -5,8 +5,12 @@ import de.campusshop.dispatch.model.ShipmentItem;
 import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Repository;
 import software.amazon.awssdk.services.dynamodb.DynamoDbClient;
+import software.amazon.awssdk.services.dynamodb.model.AttributeValue;
+import software.amazon.awssdk.services.dynamodb.model.PutItemRequest;
 
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 /**
@@ -37,10 +41,29 @@ public class DynamoShipmentRepository implements ShipmentRepository {
         this.table = properties.shipments().table();
     }
 
+    //helper for put()
+    private Map<String, AttributeValue> toAttributes(ShipmentItem item) {
+        Map<String, AttributeValue> map = new HashMap<String, AttributeValue>();
+        map.put("shipmentRef", AttributeValue.builder().s(item.shipmentRef()).build());
+        map.put("manifestNo", AttributeValue.builder().s(item.manifestNo()).build());
+        map.put("carrierId", AttributeValue.builder().s(item.carrierId()).build());
+        map.put("dispatchDate", AttributeValue.builder().s(item.dispatchDate().toString()).build());
+        map.put("registeredAt", AttributeValue.builder().s(item.registeredAt().toString()).build());
+        map.put("state", AttributeValue.builder().s(item.state().name()).build());
+        map.put("parcelCount", AttributeValue.builder().n(String.valueOf(item.parcelCount())).build());
+        map.put("totalCharge", AttributeValue.builder().n(item.totalCharge().toPlainString()).build());
+        map.put("manifestKey", AttributeValue.builder().s(item.manifestKey()).build());
+        return map;
+    }
+
     @Override
     public void put(ShipmentItem item) {
-        // TODO: implement (PutItem; write totalCharge with toPlainString())
-        throw new UnsupportedOperationException("TODO: implement DynamoShipmentRepository.put");
+        dynamo.putItem(
+                PutItemRequest.builder()
+                        .tableName(table)
+                        .item(toAttributes(item))
+                        .build()
+        );
     }
 
     @Override
