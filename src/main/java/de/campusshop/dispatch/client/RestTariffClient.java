@@ -53,6 +53,7 @@ public class RestTariffClient implements TariffClient {
                 return Optional.empty();
             }
             return Optional.of(mapper.toTariff(response));
+
         } catch (RestClientResponseException e) {
             log.info("Tariff service returned HTTP {} for code {}", e.getStatusCode(), tariffCode);
             return Optional.empty();
