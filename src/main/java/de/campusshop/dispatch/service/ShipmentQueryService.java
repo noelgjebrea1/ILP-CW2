@@ -1,7 +1,9 @@
 package de.campusshop.dispatch.service;
 
 import de.campusshop.dispatch.dto.ShipmentSummary;
+import de.campusshop.dispatch.exception.ShipmentNotFoundException;
 import de.campusshop.dispatch.mapper.ManifestMapper;
+import de.campusshop.dispatch.model.ShipmentItem;
 import de.campusshop.dispatch.repository.ManifestArchive;
 import de.campusshop.dispatch.repository.ShipmentRepository;
 import org.slf4j.Logger;
@@ -9,6 +11,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
+import java.util.Optional;
 
 /**
  * Read and delete operations on registered shipments. Unknown shipments end in
@@ -26,6 +29,11 @@ public class ShipmentQueryService {
     private final ManifestArchive archive;
     private final ManifestMapper mapper;
 
+    private ShipmentItem requireItem(String shipmentRef) {
+        Optional<ShipmentItem> item = shipments.get(shipmentRef);
+        return item.orElseThrow(() -> new ShipmentNotFoundException(shipmentRef));
+    }
+
     public ShipmentQueryService(ShipmentRepository shipments, ManifestArchive archive, ManifestMapper mapper) {
         this.shipments = shipments;
         this.archive = archive;
@@ -33,14 +41,12 @@ public class ShipmentQueryService {
     }
 
     public ShipmentSummary find(String shipmentRef) {
-        // TODO: implement
-        throw new UnsupportedOperationException("TODO: implement ShipmentQueryService.find");
+        return mapper.toSummary(requireItem(shipmentRef));
     }
 
     /** Oldest dispatchDate first. */
     public List<ShipmentSummary> listByCarrier(String carrierId) {
-        // TODO: implement
-        throw new UnsupportedOperationException("TODO: implement ShipmentQueryService.listByCarrier");
+
     }
 
     /** The archived manifest bytes. */
