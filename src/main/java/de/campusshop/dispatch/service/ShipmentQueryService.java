@@ -46,13 +46,17 @@ public class ShipmentQueryService {
 
     /** Oldest dispatchDate first. */
     public List<ShipmentSummary> listByCarrier(String carrierId) {
-
+        List<ShipmentItem> shipmentItems = shipments.listByCarrier(carrierId);
+        return shipmentItems.stream()
+                .map(mapper::toSummary)
+                .toList();
     }
 
     /** The archived manifest bytes. */
     public byte[] manifest(String shipmentRef) {
-        // TODO: implement
-        throw new UnsupportedOperationException("TODO: implement ShipmentQueryService.manifest");
+        ShipmentItem item = requireItem(shipmentRef);
+        Optional<byte[]> bytes = archive.fetch(item.manifestKey());
+        return bytes.orElseThrow(() -> new ShipmentNotFoundException(shipmentRef));
     }
 
     public void delete(String shipmentRef) {
