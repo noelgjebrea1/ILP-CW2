@@ -17,8 +17,8 @@ import java.util.Optional;
  * Read and delete operations on registered shipments. Unknown shipments end in
  * {@code ShipmentNotFoundException} (404).
  *
- * <p>TODO (student): implement the four methods and document your deletion policy here — see
- * CW2 spec §2.1.
+ * I have chosen a policy where deletion wipes a shipment index record
+ * but retains the original archived manifest for future reference.
  */
 @Service
 public class ShipmentQueryService {
@@ -29,15 +29,16 @@ public class ShipmentQueryService {
     private final ManifestArchive archive;
     private final ManifestMapper mapper;
 
-    private ShipmentItem requireItem(String shipmentRef) {
-        Optional<ShipmentItem> item = shipments.get(shipmentRef);
-        return item.orElseThrow(() -> new ShipmentNotFoundException(shipmentRef));
-    }
-
     public ShipmentQueryService(ShipmentRepository shipments, ManifestArchive archive, ManifestMapper mapper) {
         this.shipments = shipments;
         this.archive = archive;
         this.mapper = mapper;
+    }
+
+    /** Helper that unwraps optionals */
+    private ShipmentItem requireItem(String shipmentRef) {
+        Optional<ShipmentItem> item = shipments.get(shipmentRef);
+        return item.orElseThrow(() -> new ShipmentNotFoundException(shipmentRef));
     }
 
     public ShipmentSummary find(String shipmentRef) {
@@ -59,8 +60,10 @@ public class ShipmentQueryService {
         return bytes.orElseThrow(() -> new ShipmentNotFoundException(shipmentRef));
     }
 
+    /** Deletes registered shipment, but keeps raw s3 manifest. */
     public void delete(String shipmentRef) {
-        // TODO: implement
-        throw new UnsupportedOperationException("TODO: implement ShipmentQueryService.delete");
+        ShipmentItem item = requireItem(shipmentRef);
+        shipments.remove(shipmentRef);
+        log.info("Deleted shipment {}, retained manifest {}", shipmentRef, item.manifestKey());
     }
 }

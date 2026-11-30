@@ -42,7 +42,7 @@ public class ShipmentController {
         return queries.listByCarrier(carrierId);
     }
 
-    /** Delete a shipment. Removes the shipment; keeps the archived manifest. */
+    /** Delete a shipment. Removes the shipment; keeps the archived manifest; returns 202 accepted. */
     @DeleteMapping("/shipments/{shipmentRef}")
     @ResponseStatus(HttpStatus.ACCEPTED) // use HttpStatus.ACCEPTED (202) if your policy keeps the archived manifest
     public void delete(@PathVariable String shipmentRef) {
