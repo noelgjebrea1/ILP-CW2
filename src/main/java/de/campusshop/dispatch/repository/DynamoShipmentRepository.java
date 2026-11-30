@@ -2,12 +2,19 @@ package de.campusshop.dispatch.repository;
 
 import de.campusshop.dispatch.config.DispatchProperties;
 import de.campusshop.dispatch.model.ShipmentItem;
+import de.campusshop.dispatch.model.ShipmentState;
 import org.springframework.context.annotation.Profile;
+import org.springframework.core.SpringVersion;
 import org.springframework.stereotype.Repository;
 import software.amazon.awssdk.services.dynamodb.DynamoDbClient;
 import software.amazon.awssdk.services.dynamodb.model.AttributeValue;
+import software.amazon.awssdk.services.dynamodb.model.GetItemRequest;
+import software.amazon.awssdk.services.dynamodb.model.GetItemResponse;
 import software.amazon.awssdk.services.dynamodb.model.PutItemRequest;
 
+import java.math.BigDecimal;
+import java.time.Instant;
+import java.time.LocalDate;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -56,10 +63,25 @@ public class DynamoShipmentRepository implements ShipmentRepository {
         return map;
     }
 
+    //helper for get()
+    private ShipmentItem toShipment(Map<String, AttributeValue> map) {
+        return new ShipmentItem(
+                map.get("shipmentRef").s(),
+                map.get("manifestNo").s(),
+                map.get("carrierId").s(),
+                LocalDate.parse(map.get("dispatchDate").s()),
+                Instant.parse(map.get("registeredAt").s()),
+                ShipmentState.valueOf(map.get("state").s()),
+                Integer.parseInt(map.get("parcelCount").n()),
+                new BigDecimal(map.get("totalCharge").n()),
+                map.get("manifestKey").s()
+        );
+    }
+
     @Override
     public void put(ShipmentItem item) {
-        dynamo.putItem(
-                PutItemRequest.builder()
+        dynamo.putItem(PutItemRequest
+                        .builder()
                         .tableName(table)
                         .item(toAttributes(item))
                         .build()
@@ -68,8 +90,18 @@ public class DynamoShipmentRepository implements ShipmentRepository {
 
     @Override
     public Optional<ShipmentItem> get(String shipmentRef) {
-        // TODO: implement (GetItem)
-        throw new UnsupportedOperationException("TODO: implement DynamoShipmentRepository.get");
+        Map<String, AttributeValue> shipmentKey = new HashMap<>();
+        shipmentKey.put("shipmentRef", AttributeValue.builder().s(shipmentRef).build());
+        GetItemRequest request = GetItemRequest
+                        .builder()
+                        .tableName(table)
+                        .key(shipmentKey)
+                        .build();
+        GetItemResponse response = dynamo.getItem(request);
+        if (response.hasItem()) {
+            return Optional.of(toShipment(response.item()));
+        }
+        return Optional.empty();
     }
 
     @Override
