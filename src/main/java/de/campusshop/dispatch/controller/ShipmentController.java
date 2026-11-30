@@ -44,7 +44,7 @@ public class ShipmentController {
 
     /** Delete a shipment. Removes the shipment; the archived manifest per the documented policy. */
     @DeleteMapping("/shipments/{shipmentRef}")
-    @ResponseStatus(HttpStatus.NO_CONTENT) // use HttpStatus.ACCEPTED (202) if your policy keeps the archived manifest
+    @ResponseStatus(HttpStatus.ACCEPTED) // use HttpStatus.ACCEPTED (202) if your policy keeps the archived manifest
     public void delete(@PathVariable String shipmentRef) {
         queries.delete(shipmentRef);
     }
