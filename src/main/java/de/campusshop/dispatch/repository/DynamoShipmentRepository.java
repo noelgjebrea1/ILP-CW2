@@ -7,14 +7,12 @@ import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Repository;
 import software.amazon.awssdk.services.dynamodb.DynamoDbClient;
 import software.amazon.awssdk.services.dynamodb.model.*;
+import software.amazon.awssdk.services.dynamodb.paginators.QueryIterable;
 
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.LocalDate;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.Optional;
+import java.util.*;
 
 /**
  * DynamoDB implementation of {@link ShipmentRepository}. The table and both GSIs are pre-created by
@@ -117,8 +115,24 @@ public class DynamoShipmentRepository implements ShipmentRepository {
 
     @Override
     public List<ShipmentItem> listByCarrier(String carrierId) {
-        // TODO: implement (Query on carrier-dispatch-index, oldest dispatchDate first)
-        throw new UnsupportedOperationException("TODO: implement DynamoShipmentRepository.listByCarrier");
+        Map<String, AttributeValue> values = new HashMap<>();
+        values.put(":c", AttributeValue.builder().s(carrierId).build());
+        QueryRequest request = QueryRequest.builder()
+                .tableName(table)
+                .indexName(CARRIER_DISPATCH_INDEX)
+                .keyConditionExpression("carrierId = :c")
+                .expressionAttributeValues(values)
+                .scanIndexForward(true)
+                .build();
+        QueryIterable pages = dynamo.queryPaginator(request);
+        List<ShipmentItem> list = new ArrayList<>();
+
+        for(QueryResponse page : pages) {
+            for(Map<String, AttributeValue> item : page.items()) {
+                list.add(toShipment(item));
+            }
+        }
+        return list;
     }
 
     @Override
