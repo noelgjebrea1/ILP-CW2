@@ -7,10 +7,7 @@ import org.springframework.context.annotation.Profile;
 import org.springframework.core.SpringVersion;
 import org.springframework.stereotype.Repository;
 import software.amazon.awssdk.services.dynamodb.DynamoDbClient;
-import software.amazon.awssdk.services.dynamodb.model.AttributeValue;
-import software.amazon.awssdk.services.dynamodb.model.GetItemRequest;
-import software.amazon.awssdk.services.dynamodb.model.GetItemResponse;
-import software.amazon.awssdk.services.dynamodb.model.PutItemRequest;
+import software.amazon.awssdk.services.dynamodb.model.*;
 
 import java.math.BigDecimal;
 import java.time.Instant;
@@ -106,8 +103,17 @@ public class DynamoShipmentRepository implements ShipmentRepository {
 
     @Override
     public boolean manifestExists(String manifestNo) {
-        // TODO: implement (Query on manifest-index)
-        throw new UnsupportedOperationException("TODO: implement DynamoShipmentRepository.manifestExists");
+        Map<String, AttributeValue> values = new HashMap<>();
+        values.put(":m", AttributeValue.builder().s(manifestNo).build());
+        QueryRequest request = QueryRequest.builder()
+                .tableName(table)
+                .indexName(MANIFEST_INDEX)
+                .keyConditionExpression("manifestNo = :m")
+                .expressionAttributeValues(values)
+                .limit(1)
+                .build();
+        QueryResponse response = dynamo.query(request);
+        return response.count() > 0;
     }
 
     @Override
