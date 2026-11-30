@@ -4,7 +4,6 @@ import de.campusshop.dispatch.config.DispatchProperties;
 import de.campusshop.dispatch.model.ShipmentItem;
 import de.campusshop.dispatch.model.ShipmentState;
 import org.springframework.context.annotation.Profile;
-import org.springframework.core.SpringVersion;
 import org.springframework.stereotype.Repository;
 import software.amazon.awssdk.services.dynamodb.DynamoDbClient;
 import software.amazon.awssdk.services.dynamodb.model.*;
@@ -124,7 +123,12 @@ public class DynamoShipmentRepository implements ShipmentRepository {
 
     @Override
     public void remove(String shipmentRef) {
-        // TODO: implement (DeleteItem)
-        throw new UnsupportedOperationException("TODO: implement DynamoShipmentRepository.remove");
+        Map<String, AttributeValue> shipmentKey = new HashMap<>();
+        shipmentKey.put("shipmentRef", AttributeValue.builder().s(shipmentRef).build());
+        DeleteItemRequest request = DeleteItemRequest.builder()
+                .tableName(table)
+                .key(shipmentKey)
+                .build();
+        dynamo.deleteItem(request);
     }
 }
