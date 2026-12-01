@@ -1,17 +1,90 @@
 package de.campusshop.dispatch.mapper;
 
 import de.campusshop.dispatch.dto.ParcelCharge;
+import de.campusshop.dispatch.dto.ShipmentRecord;
+import de.campusshop.dispatch.dto.ShipmentSummary;
 import de.campusshop.dispatch.dto.TariffResponse;
-import de.campusshop.dispatch.model.RatedParcel;
-import de.campusshop.dispatch.model.Rating;
-import de.campusshop.dispatch.model.Tariff;
+import de.campusshop.dispatch.model.*;
 import org.junit.jupiter.api.Test;
 import static org.assertj.core.api.Assertions.assertThat;
 import java.math.BigDecimal;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.util.List;
 
 class ManifestMapperTest {
 
     private final ManifestMapper mapper = new ManifestMapper();
+
+    //Used in last 3 unit tests.
+    private ShipmentItem sampleItem() {
+        return new ShipmentItem(
+                "ref-1",
+                "manifest-1",
+                "carrier-1",
+                LocalDate.parse("2026-11-20"),
+                Instant.parse("2026-11-20T09:15:00Z"),
+                ShipmentState.REGISTERED,
+                2,
+                new BigDecimal("16.99"),
+                "manifests/carrier-1/ref-1.json"
+        );
+    }
+
+    //used in penultimate test.
+    private List<RatedParcel> getRatedParcels() {
+        Tariff tariff1 = new Tariff(
+                "TRF-1",
+                "Standard",
+                new BigDecimal("4.50"),
+                new BigDecimal("1.20"),
+                new BigDecimal("0.10")
+        );
+        Tariff tariff2 = new Tariff(
+                "TRF-2",
+                "Express",
+                new BigDecimal("6.00"),
+                new BigDecimal("2.00"),
+                new BigDecimal("0.15")
+        );
+
+        RatedParcel parcel1 = new RatedParcel(
+                1,
+                "TRF-1",
+                new BigDecimal("2.5"),
+                tariff1,
+                new BigDecimal("8.25")
+        );
+        RatedParcel parcel2 = new RatedParcel(
+                2,
+                "TRF-2",
+                new BigDecimal("0.8"),
+                tariff2,
+                new BigDecimal("8.74")
+        );
+
+        List<RatedParcel> parcels = List.of(parcel1, parcel2);
+        return parcels;
+    }
+
+    private List<RatedParcel> getUnRatedParcels() {
+        RatedParcel parcel1 = new RatedParcel(
+                1,
+                "TRF-1",
+                new BigDecimal("2.5"),
+                null,
+                null
+        );
+        RatedParcel parcel2 = new RatedParcel(
+                2,
+                "TRF-2",
+                new BigDecimal("0.8"),
+                null,
+                null
+        );
+        return List.of(parcel1, parcel2);
+    }
+
     @Test
     void mapsTariffResponseToTariff() {
         TariffResponse response = new TariffResponse(
@@ -78,6 +151,51 @@ class ManifestMapperTest {
         assertThat(result.charge()).isNull();
         assertThat(result.weightKg()).isEqualByComparingTo("1.0");
         assertThat(result.rating()).isEqualTo(Rating.UNRATED);
+    }
+
+    @Test
+    void toSummaryTest() {
+        ShipmentItem item = sampleItem();
+        ShipmentSummary summary = mapper.toSummary(item);
+
+        assertThat(summary.shipmentRef()).isEqualTo("ref-1");
+        assertThat(summary.manifestNo()).isEqualTo("manifest-1");
+        assertThat(summary.carrierId()).isEqualTo("carrier-1");
+        assertThat(summary.dispatchDate()).isEqualTo(LocalDate.parse("2026-11-20"));
+        assertThat(summary.registeredAt()).isEqualTo(Instant.parse("2026-11-20T09:15:00Z"));
+        assertThat(summary.state()).isEqualTo(ShipmentState.REGISTERED);
+        assertThat(summary.parcelCount()).isEqualTo(2);
+        assertThat(summary.totalCharge()).isEqualByComparingTo("16.99");
+        assertThat(summary.manifestKey()).isEqualTo("manifests/carrier-1/ref-1.json");
+    }
+
+    @Test
+    void toRecordWithRatedParcels() {
+        ShipmentItem item = sampleItem();
+        List<RatedParcel> parcels = getRatedParcels();
+        ShipmentRecord record = mapper.toRecord(item, parcels);
+
+        assertThat(record.parcels()).hasSize(2);
+        assertThat(record.shipmentRef()).isEqualTo("ref-1");
+        assertThat(record.manifestNo()).isEqualTo("manifest-1");
+        assertThat(record.carrierId()).isEqualTo("carrier-1");
+        assertThat(record.parcelCount()).isEqualTo(2);
+        assertThat(record.totalCharge()).isEqualByComparingTo("16.99");
+
+        assertThat(record.parcels().getFirst().parcelNo()).isEqualTo(1);
+        assertThat(record.parcels().getFirst().tariffCode()).isEqualTo("TRF-1");
+        assertThat(record.parcels().getFirst().charge()).isEqualByComparingTo("8.25");
+        assertThat(record.parcels().getFirst().rating()).isEqualTo(Rating.RATED);
+
+        assertThat(record.parcels().get(1).parcelNo()).isEqualTo(2);
+        assertThat(record.parcels().get(1).tariffCode()).isEqualTo("TRF-2");
+        assertThat(record.parcels().get(1).charge()).isEqualByComparingTo("8.74");
+        assertThat(record.parcels().get(1).rating()).isEqualTo(Rating.RATED);
+
+        assertThat(record.dispatchDate()).isEqualTo(LocalDate.parse("2026-11-20"));
+        assertThat(record.registeredAt()).isEqualTo(LocalDate.parse("2026-11-20T09:15:00Z"));
+        assertThat(record.state()).isEqualTo(ShipmentState.REGISTERED);
+        assertThat(record.manifestKey()).isEqualTo("manifests/carrier-1/ref-1.json)");
     }
 
 }
