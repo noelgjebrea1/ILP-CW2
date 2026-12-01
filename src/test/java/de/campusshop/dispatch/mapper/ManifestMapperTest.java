@@ -16,8 +16,7 @@ class ManifestMapperTest {
 
     private final ManifestMapper mapper = new ManifestMapper();
 
-    //Used in last 3 unit tests.
-    private ShipmentItem sampleItem() {
+    private ShipmentItem sampleItem(BigDecimal totalCharge) {
         return new ShipmentItem(
                 "ref-1",
                 "manifest-1",
@@ -26,12 +25,11 @@ class ManifestMapperTest {
                 Instant.parse("2026-11-20T09:15:00Z"),
                 ShipmentState.REGISTERED,
                 2,
-                new BigDecimal("16.99"),
+                totalCharge,
                 "manifests/carrier-1/ref-1.json"
         );
     }
 
-    //used in penultimate test.
     private List<RatedParcel> getRatedParcels() {
         Tariff tariff1 = new Tariff(
                 "TRF-1",
@@ -63,11 +61,10 @@ class ManifestMapperTest {
                 new BigDecimal("8.74")
         );
 
-        List<RatedParcel> parcels = List.of(parcel1, parcel2);
-        return parcels;
+        return List.of(parcel1, parcel2);
     }
 
-    private List<RatedParcel> getUnRatedParcels() {
+    private List<RatedParcel> getUnratedParcels() {
         RatedParcel parcel1 = new RatedParcel(
                 1,
                 "TRF-1",
@@ -155,7 +152,7 @@ class ManifestMapperTest {
 
     @Test
     void toSummaryTest() {
-        ShipmentItem item = sampleItem();
+        ShipmentItem item = sampleItem(new BigDecimal("16.99"));
         ShipmentSummary summary = mapper.toSummary(item);
 
         assertThat(summary.shipmentRef()).isEqualTo("ref-1");
@@ -171,7 +168,7 @@ class ManifestMapperTest {
 
     @Test
     void toRecordWithRatedParcels() {
-        ShipmentItem item = sampleItem();
+        ShipmentItem item = sampleItem(new BigDecimal("16.99"));
         List<RatedParcel> parcels = getRatedParcels();
         ShipmentRecord record = mapper.toRecord(item, parcels);
 
@@ -193,9 +190,38 @@ class ManifestMapperTest {
         assertThat(record.parcels().get(1).rating()).isEqualTo(Rating.RATED);
 
         assertThat(record.dispatchDate()).isEqualTo(LocalDate.parse("2026-11-20"));
-        assertThat(record.registeredAt()).isEqualTo(LocalDate.parse("2026-11-20T09:15:00Z"));
+        assertThat(record.registeredAt()).isEqualTo(Instant.parse("2026-11-20T09:15:00Z"));
         assertThat(record.state()).isEqualTo(ShipmentState.REGISTERED);
-        assertThat(record.manifestKey()).isEqualTo("manifests/carrier-1/ref-1.json)");
+        assertThat(record.manifestKey()).isEqualTo("manifests/carrier-1/ref-1.json");
+    }
+
+    @Test
+    void toRecordWithUnratedParcels() {
+        ShipmentItem item = sampleItem(new BigDecimal("0.00"));
+        List<RatedParcel> parcels = getUnratedParcels();
+        ShipmentRecord record = mapper.toRecord(item, parcels);
+
+        assertThat(record.parcels()).hasSize(2);
+        assertThat(record.shipmentRef()).isEqualTo("ref-1");
+        assertThat(record.manifestNo()).isEqualTo("manifest-1");
+        assertThat(record.carrierId()).isEqualTo("carrier-1");
+        assertThat(record.parcelCount()).isEqualTo(2);
+        assertThat(record.totalCharge()).isEqualByComparingTo("0.00");
+
+        assertThat(record.parcels().getFirst().parcelNo()).isEqualTo(1);
+        assertThat(record.parcels().getFirst().tariffCode()).isEqualTo("TRF-1");
+        assertThat(record.parcels().getFirst().charge()).isNull();
+        assertThat(record.parcels().getFirst().rating()).isEqualTo(Rating.UNRATED);
+
+        assertThat(record.parcels().get(1).parcelNo()).isEqualTo(2);
+        assertThat(record.parcels().get(1).tariffCode()).isEqualTo("TRF-2");
+        assertThat(record.parcels().get(1).charge()).isNull();
+        assertThat(record.parcels().get(1).rating()).isEqualTo(Rating.UNRATED);
+
+        assertThat(record.dispatchDate()).isEqualTo(LocalDate.parse("2026-11-20"));
+        assertThat(record.registeredAt()).isEqualTo(Instant.parse("2026-11-20T09:15:00Z"));
+        assertThat(record.state()).isEqualTo(ShipmentState.REGISTERED);
+        assertThat(record.manifestKey()).isEqualTo("manifests/carrier-1/ref-1.json");
     }
 
 }
