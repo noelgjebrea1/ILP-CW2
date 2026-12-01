@@ -1,6 +1,7 @@
 package de.campusshop.dispatch.controller;
 
-import org.junit.jupiter.api.Disabled;
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
@@ -8,14 +9,14 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.MvcResult;
 
 import java.util.List;
 import java.util.UUID;
 
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+import static org.hamcrest.Matchers.hasItem;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 /**
  * Drives the whole API in-process with the {@code inmemory} profile (in-memory S3 and DynamoDB
@@ -28,6 +29,9 @@ class ShipmentApiIntegrationTest {
 
     @Autowired
     private MockMvc mvc;
+
+    @Autowired
+    private ObjectMapper objectMapper;
 
     private String sampleManifest() {
         return """
@@ -55,15 +59,51 @@ class ShipmentApiIntegrationTest {
     }
 
     @Test
-    @Disabled("TODO: implement")
-    void registerReadListAndDelete() {
-        // TODO: POST /dispatch/manifests (201), then GET /shipments/{ref}, GET /shipments/{ref}/manifest,
-        //       GET /carriers/{carrierId}/shipments and DELETE /shipments/{ref}; finally expect 404
+    void registerReadListAndDelete() throws Exception {
+        String manifest = sampleManifest();
+
+        MvcResult postRequest = mvc.perform(post("/dispatch/manifests")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(manifest)
+                )
+                .andExpect(status().isCreated())
+                .andReturn();
+
+        String response = postRequest.getResponse().getContentAsString();
+        JsonNode node = objectMapper.readTree(response);
+        String shipmentRef = node.get("shipmentRef").asText();
+        String carrierId = node.get("carrierId").asText();
+        String manifestKey = node.get("manifestKey").asText();
+
+        mvc.perform(get("/shipments/{ref}", shipmentRef))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.shipmentRef").value(shipmentRef))
+                .andExpect(jsonPath("$.carrierId").value(carrierId))
+                .andExpect(jsonPath("$.manifestKey").value(manifestKey))
+                .andExpect(jsonPath("$.parcelCount").value(2))
+                .andExpect(jsonPath("$.totalCharge").value(16.99))
+                .andExpect(jsonPath("$.state").value("REGISTERED"));
+
+        mvc.perform(get("/shipments/{ref}/manifest", shipmentRef))
+                .andExpect(status().isOk())
+                .andExpect(content().string(manifest));
+
+        mvc.perform(get("/carriers/{id}/shipments", carrierId))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[*].shipmentRef", hasItem(shipmentRef)));
+
+        mvc.perform(delete("/shipments/{ref}", shipmentRef))
+                .andExpect(status().isAccepted());
+
+        mvc.perform(get("/shipments/{ref}", shipmentRef))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.errorCode").value("SHIPMENT_NOT_FOUND"));
+
     }
 
     @Test
     void invalidManifestsAreRejected() throws Exception {
-        // TODO: missing carrier.carrierId, invalid contactEmail, empty parcels, weightKg <= 0 -> 400
+        
         String missingCarrierId = sampleManifest()
                 .replace("\"carrierId\": \"9c8b7a65-4d3e-4f21-9a0b-1c2d3e4f5a6b\",", "");
         String emptyCarrierId = sampleManifest()
@@ -86,11 +126,10 @@ class ShipmentApiIntegrationTest {
             mvc.perform(post("/dispatch/manifests")
                             .contentType(MediaType.APPLICATION_JSON)
                             .content(badManifest)
-                    )
-                    .andExpect(status().isBadRequest())
-                    .andExpect(jsonPath("$.errorCode")
-                            .value("VALIDATION_FAILED"));
-            System.out.println(badManifest);
+            )
+            .andExpect(status().isBadRequest())
+            .andExpect(jsonPath("$.errorCode")
+                    .value("VALIDATION_FAILED"));
         }
     }
 
